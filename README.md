@@ -16,20 +16,19 @@ Kinote lets a stroke survivor practise a physiotherapist-assigned exercise at ho
 1. [The problem](#1-the-problem)
 2. [What Kinote does](#2-what-kinote-does)
 3. [What is different about it](#3-what-is-different-about-it)
-4. [How it works](#4-how-it-works)
-5. [Tech stack](#5-tech-stack)
-6. [Repository structure](#6-repository-structure)
-7. [Source code guide](#7-source-code-guide)
-8. [Database](#8-database)
-9. [The research](#9-the-research)
-10. [Getting started](#10-getting-started)
-11. [Environment variables](#11-environment-variables)
-12. [Testing](#12-testing)
-13. [Deployment](#13-deployment)
-14. [Privacy, ethics and limitations](#14-privacy-ethics-and-limitations)
-15. [Project status](#15-project-status)
-16. [Roadmap](#16-roadmap)
-17. [Team and acknowledgements](#17-team-and-acknowledgements)
+4. [Tech stack](#4-tech-stack)
+5. [Repository structure](#5-repository-structure)
+6. [Source code guide](#6-source-code-guide)
+7. [Database](#7-database)
+8. [The research](#8-the-research)
+9. [Getting started](#9-getting-started)
+10. [Environment variables](#10-environment-variables)
+11. [Testing](#11-testing)
+12. [Deployment](#12-deployment)
+13. [Privacy, ethics and limitations](#13-privacy-ethics-and-limitations)
+14. [Project status](#14-project-status)
+15. [Roadmap](#15-roadmap)
+16. [Team and acknowledgements](#16-team-and-acknowledgements)
 
 ---
 
@@ -67,31 +66,6 @@ Camera-based home rehabilitation, patient and clinician apps, EMG/EEG features, 
 - **The research changed the product.** Repeat recordings in one session varied far more than cue-count chance alone, so the session-to-session verdicts shown to doctors were corrected before anyone relied on them.
 - **Honest labelling.** Replayed data, simulated damage and unverified AI output are marked on every screen.
 
-## 4. How it works
-
-```mermaid
-flowchart LR
-  subgraph Patient["Patient's browser"]
-    A[Camera] --> B[MediaPipe Pose<br/>on-device]
-    B --> C[Angle, reps,<br/>quality checks]
-    C --> D[Graded checklist]
-  end
-  D --> E[(Supabase<br/>Postgres + Storage)]
-  A -. optional, with consent .-> F[Session video]
-  F --> E
-  A -. optional, separate consent .-> G[Still pictures] --> H[/api/analyze<br/>Vercel function/] --> I[Vision model] --> H --> E
-  subgraph Doctor["Physiotherapist's browser"]
-    E --> J[Session review<br/>video, curve, checks, timeline]
-    E --> K[Exercises<br/>assign + checklist]
-  end
-  subgraph MATLAB["MATLAB research engine"]
-    L[(EDF recordings)] --> M[Filter, features,<br/>quality, fusion]
-    M --> N[Damage experiments,<br/>risk-coverage, MDC]
-    N --> O[CSV exports]
-  end
-  O --> P[web/app/public/data] --> Q[Signals + Research tabs]
-```
-
 **Session flow**
 1. The doctor assigns an exercise. The checks are stored with it.
 2. The patient opens Home and Session. `SessionTracker` loads the MediaPipe model, reads the camera, and for each frame computes the elbow angle, a shoulder-tilt estimate and a quality flag.
@@ -103,7 +77,7 @@ flowchart LR
 **Research flow (MATLAB)**
 EDF recording → `loadEdfRecording` → `preprocessRecording` (filters) → `extractCueFeatures` and quality scores → `fuseCues` (reliability-weighted fusion with abstention) → experiments (`runSweep`, `runHeldOut`, `runRiskCoverage`, `runRiskControl`, `runMDC`) → CSV files in `web/data` → copied to `web/app/public/data` → drawn by the website.
 
-## 5. Tech stack
+## 4. Tech stack
 
 | Layer | Tools | Used for |
 |---|---|---|
@@ -132,7 +106,7 @@ EDF recording → `loadEdfRecording` → `preprocessRecording` (filters) → `ex
 | `matlab.unittest` | Unit tests |
 | `jsonencode` | Saving the parameters of every run for reproducibility |
 
-## 6. Repository structure
+## 5. Repository structure
 
 ```
 kinote/
@@ -163,9 +137,9 @@ kinote/
 
 Raw `.edf` recordings and videos are **not** stored in Git. They live in a shared MATLAB Drive folder.
 
-## 7. Source code guide
+## 6. Source code guide
 
-### 7.1 Web app (`web/app/src`)
+### 6.1 Web app (`web/app/src`)
 
 | File | What it does |
 |---|---|
@@ -193,7 +167,7 @@ Raw `.edf` recordings and videos are **not** stored in Git. They live in a share
 
 `web/app/api/analyze.js` and `_lib.js` form the serverless function. It verifies the caller's login, checks that the session is theirs and not yet analysed, calls the vision model with a strict JSON form, validates the answer (anything unusable becomes "can't tell"), and stores it through a database function that only the owner can call, once.
 
-### 7.2 MATLAB (`biomedical/audit`)
+### 6.2 MATLAB (`biomedical/audit`)
 
 | File | What it does |
 |---|---|
@@ -215,14 +189,14 @@ Raw `.edf` recordings and videos are **not** stored in Git. They live in a share
 | `pairedOnset.m`, `runPairedDemo.m` | Camera-versus-EMG onset lag for future real hardware, with a synthetic demo |
 | `researchPaths.m`, `saveRunInfo.m`, `runAllResearch.m` | Paths, run parameters for reproducibility, one-command runner |
 
-### 7.3 Other MATLAB folders
+### 6.3 Other MATLAB folders
 
 - `vision/`: `jointAngle.m`, `analyzeElbowVideo.m` (angle, repetitions, range of motion, status), and the step-by-step scripts used to build and check it.
 - `apps/`, `database/`: the earlier MATLAB patient and doctor apps and their CSV store. Kept as a working backup of the demo.
 - `integration/`: `makeRecording.m` (the data contract any source must produce) and `ReplayAdapter.m` (feeds a recording as if live; a real device adapter would expose the same `getNextSegment()`).
 - `tests/`: `KinoteTests.m`, `PairedTests.m`.
 
-## 8. Database
+## 7. Database
 
 Supabase Postgres with Row Level Security on every table.
 
@@ -241,7 +215,7 @@ Storage buckets: `clips` (session videos) and `exercise-videos`, both private.
 
 Setup SQL is in `docs/sql/`. Run the files in numeric order.
 
-## 9. The research
+## 8. The research
 
 **Data.** 94 EDF recordings from four patients (500 Hz, EEG and forearm EMG, 12 cues per recording, 1,127 cues in total). Channel names differ between files, so channels are located by name. _Dataset name and source: add here._
 
@@ -265,7 +239,7 @@ Setup SQL is in `docs/sql/`. Run the files in numeric order.
 
 Every run saves its date, MATLAB version and parameters next to its output (`*_runinfo.json`). Decisions and their status (guess, set, measured) are in `docs/decisions.md`.
 
-## 10. Getting started
+## 9. Getting started
 
 ### Web app
 
@@ -309,7 +283,7 @@ exportSignalTimelines % time series for the session timeline
 
 Always run `setupProject` first in a new session, or functions in other folders will not be found.
 
-## 11. Environment variables
+## 10. Environment variables
 
 | Variable | Where | Purpose |
 |---|---|---|
@@ -320,7 +294,7 @@ Always run `setupProject` first in a new session, or functions in other folders 
 
 `.env.local` is git-ignored. Server secrets must never carry the `VITE_` prefix, because those values are bundled into the browser.
 
-## 12. Testing
+## 11. Testing
 
 ```matlab
 runtests("tests/KinoteTests.m")   % angle, repetition counting, quality, damage, fusion, abstention
@@ -334,11 +308,11 @@ npm run build                      # must pass before pushing; Vercel runs the s
 
 File names are case-sensitive on Vercel. Check them with `git ls-files web/app/src`.
 
-## 13. Deployment
+## 12. Deployment
 
 Pushing to `main` redeploys on Vercel (project root `web/app`). Set the environment variables above in Vercel, then redeploy, because they only apply to new builds. `web/app/vercel.json` gives the visual-check function up to 60 seconds.
 
-## 14. Privacy, ethics and limitations
+## 13. Privacy, ethics and limitations
 
 - **Consent.** Session video is saved only if the patient ticks a box. The still-picture check has a separate tick box, because pictures leave the device for an external AI service.
 - **Storage.** Videos are in private buckets, readable only by the owner and the doctor through expiring links.
@@ -347,7 +321,7 @@ Pushing to `main` redeploys on Vercel (project root `web/app`). Set the environm
 - **AI output** is marked unverified, may be wrong, and is never used for numbers or clinical conclusions. Free-tier AI services may retain and use submitted content; use paid or compliant services for any real patient.
 - **Real use** would need ethics approval, suitable equipment, patient and caregiver training, and supervised validation.
 
-## 15. Project status
+## 14. Project status
 
 **Built and used**
 - Landing page, accounts and roles, patient and doctor apps, messaging, exercise assignment with video, live browser tracking, saved video review, deployment.
@@ -359,7 +333,7 @@ Pushing to `main` redeploys on Vercel (project root `web/app`). Set the environm
 - A protractor check of the browser tracker.
 - Measuring the AI visual check's accuracy against scripted clips.
 
-## 16. Roadmap
+## 15. Roadmap
 
 - Record real EEG/EMG together with the camera, and use `pairedOnset.m` on real paired data.
 - Validate the browser tracker against a protractor, and the visual check on scripted clips.
@@ -367,7 +341,7 @@ Pushing to `main` redeploys on Vercel (project root `web/app`). Set the environm
 - Add a second exercise, such as shoulder flexion, and a hip-visible mode for trunk lean.
 - Ethics review and a clinician-led pilot.
 
-## 17. Team and acknowledgements
+## 16. Team and acknowledgements
 
 - **Ayatullah Hanif**: computer vision, EEG/EMG pipeline, fusion, research experiments, web application
 - **Nafisat**: dataset download and audit
